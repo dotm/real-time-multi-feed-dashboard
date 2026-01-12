@@ -6,10 +6,11 @@ import { EventVirtualizedList } from '@/components/event-virtualized-list'
 import { FeedTabs } from '@/components/feed-tabs'
 import { Feed } from '@/constenum/feed'
 import { BaseEvent, BaseEventSchema } from '@/types/base-event'
+import { appendStoredEvent, getStoredEvents } from '@/utils/event-storage'
 import { useEffect, useRef, useState } from 'react'
 
 export default function FeedPage() {
-  const [events, setEvents] = useState<BaseEvent[]>([])
+  const [events, setEvents] = useState<BaseEvent[]>(() => getStoredEvents())
   const [connectionActive, setConnectionActive] = useState(false)
   const wsRef = useRef<WebSocket | null>(null)
   const retryTimeoutRef = useRef<number | null>(null)
@@ -56,7 +57,8 @@ export default function FeedPage() {
 
           if (parseResult.success) {
             const validEvent = parseResult.data
-            setEvents((prev) => [validEvent, ...prev])
+            appendStoredEvent(validEvent)
+            setEvents(getStoredEvents())
           } else {
             // ignore invalid/malformed event
             console.warn('Received malformed event:', msg.data)
