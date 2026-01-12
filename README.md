@@ -1,3 +1,7 @@
+## Run in Local
+
+- npm run dev
+
 ## Setup Steps
 
 - npx create-next-app@latest
