@@ -2,23 +2,10 @@
 
 import { Feed } from '@/constenum/feed'
 import { BaseEvent } from '@/types/base-event'
+import { generateEvents } from '@/utils/event-generator'
 import { useState } from 'react'
 
-const MOCK_EVENTS: BaseEvent[] = [
-  {
-    id: '1',
-    feed: 'North Gate',
-    ts: Date.now(),
-    title: 'Melissa entered North Gate',
-    body: 'Car with license plate B2451',
-  },
-  {
-    id: '2',
-    feed: 'South Gate',
-    ts: Date.now(),
-    title: 'Rudy exited South Gate',
-  },
-]
+const MOCK_EVENTS: BaseEvent[] = generateEvents(30)
 
 export default function FeedPage() {
   const [activeFeed, setActiveFeed] = useState<Feed>('North Gate')
