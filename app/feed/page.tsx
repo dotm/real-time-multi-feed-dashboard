@@ -3,9 +3,10 @@
 import { Feed } from '@/constenum/feed'
 import { BaseEvent } from '@/types/base-event'
 import { generateEvents } from '@/utils/event-generator'
-import { useState } from 'react'
+import { useVirtualizer } from '@tanstack/react-virtual'
+import React, { useState } from 'react'
 
-const MOCK_EVENTS: BaseEvent[] = generateEvents(30)
+const MOCK_EVENTS: BaseEvent[] = generateEvents(1000)
 
 export default function FeedPage() {
   const [activeFeed, setActiveFeed] = useState<Feed>('North Gate')
@@ -18,6 +19,13 @@ export default function FeedPage() {
       (event.title.toLowerCase().includes(query.toLowerCase()) ||
         event.body?.toLowerCase().includes(query.toLowerCase()))
   )
+  const parentRef = React.useRef(null)
+  const rowVirtualizer = useVirtualizer({
+    count: filteredEvents.length,
+    getScrollElement: () => parentRef.current,
+    estimateSize: () => 70,
+    overscan: 3,
+  })
 
   return (
     <main className="mx-auto max-w-2xl px-4 py-6 space-y-6">
@@ -85,39 +93,62 @@ export default function FeedPage() {
       </div>
 
       {/* Event List */}
-      <section className="space-y-3">
+      <section className="space-y-3 h-[500px] overflow-auto" ref={parentRef}>
         {filteredEvents.length === 0 && (
           <p className="text-sm text-gray-300">No events found.</p>
         )}
 
-        {filteredEvents.map((event) => (
-          <article
-            key={event.id}
-            className="
-              rounded-md
-              border
-              border-gray-200
-              px-4
-              py-3
-              space-y-1
-            "
+        {filteredEvents.length > 0 && 
+          <div
+            style={{
+              height: `${rowVirtualizer.getTotalSize()}px`,
+              width: '100%',
+              position: 'relative',
+            }}
           >
-            <div className="flex justify-between items-start">
-              <h3 className="text-sm font-medium text-gray-300">
-                {event.title}
-              </h3>
-              <time className="text-xs text-gray-400">
-                {new Date(event.ts).toLocaleString()}
-              </time>
-            </div>
+            {rowVirtualizer.getVirtualItems().map((virtualRow) => {
+              const event = filteredEvents[virtualRow.index]
 
-            {event.body && (
-              <p className="text-sm text-gray-400">
-                {event.body}
-              </p>
-            )}
-          </article>
-        ))}
+              return (
+                <article
+                  key={event.id}
+                  style={{
+                    position: 'absolute',
+                    top: 0,
+                    left: 0,
+                    width: '100%',
+                    height: `${virtualRow.size}px`,
+                    transform: `translateY(${virtualRow.start}px)`,
+                  }}
+                  className="
+                    rounded-md
+                    border
+                    border-gray-200
+                    px-4
+                    py-3
+                    space-y-1
+                  "
+                >
+                  <div className="flex justify-between items-start">
+                    <h3 className="text-sm font-medium text-gray-300">
+                      {event.title}
+                    </h3>
+                    <time className="text-xs text-gray-400">
+                      {new Date(event.ts).toLocaleString()}
+                    </time>
+                  </div>
+
+                  {event.body && (
+                    <p className="text-sm text-gray-400">
+                      {event.body}
+                    </p>
+                  )}
+                </article>
+              )
+            })}
+          </div>
+        }
+
       </section>
     </main>
   )
