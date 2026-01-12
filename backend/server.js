@@ -43,9 +43,26 @@ wss.on('connection', (ws) => {
 
 // Periodically send random events
 setInterval(() => {
-  const newEvent = generateEvents(1)[0]
-  broadcast({ type: 'event', data: newEvent })
-}, 2000) // every 2 seconds
+  const rand = Math.random()
+  let payload
+
+  if (rand < 0.2) {
+    // 20% chance: undefined
+    payload = undefined
+  } else if (rand < 0.4) {
+    // 20% chance: malformed object
+    payload = {
+      foo: 'bar',
+      ts: 'not a number',
+      invalidField: 123,
+    }
+  } else {
+    // 60% chance: valid event
+    payload = generateEvents(1)[0]
+  }
+
+  broadcast({ type: 'event', data: payload })
+}, 2000)
 
 const PORT = process.env.PORT || 4000
 server.listen(PORT, () => {

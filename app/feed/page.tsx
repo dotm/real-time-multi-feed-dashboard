@@ -5,7 +5,7 @@ import { EventSearchBar } from '@/components/event-search-bar'
 import { EventVirtualizedList } from '@/components/event-virtualized-list'
 import { FeedTabs } from '@/components/feed-tabs'
 import { Feed } from '@/constenum/feed'
-import { BaseEvent } from '@/types/base-event'
+import { BaseEvent, BaseEventSchema } from '@/types/base-event'
 import { useEffect, useRef, useState } from 'react'
 
 export default function FeedPage() {
@@ -49,9 +49,21 @@ export default function FeedPage() {
     }
 
     ws.onmessage = (event) => {
-      const msg = JSON.parse(event.data)
-      if (msg.type === 'event') {
-        setEvents((prev) => [msg.data, ...prev])
+      try {
+        const msg = JSON.parse(event.data)
+        if (msg.type === 'event') {
+          const parseResult = BaseEventSchema.safeParse(msg.data)
+
+          if (parseResult.success) {
+            const validEvent = parseResult.data
+            setEvents((prev) => [validEvent, ...prev])
+          } else {
+            // ignore invalid/malformed event
+            console.warn('Received malformed event:', msg.data)
+          }
+        }
+      } catch (err) {
+        console.error('Failed to parse WebSocket message', err)
       }
     }
   }
