@@ -1,0 +1,1 @@
+export const MAX_RETRY_DELAY = 60000 // 60 seconds max

@@ -2,7 +2,7 @@ import { Feed } from '@/constenum/feed'
 import { FeedTab } from './feed-tab'
 
 interface FeedTabsProps {
-  feeds: Feed[]
+  feeds: readonly Feed[]
   activeFeed: Feed
   onSelect: (feed: Feed) => void
 }

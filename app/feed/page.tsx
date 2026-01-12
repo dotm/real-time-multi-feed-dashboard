@@ -4,7 +4,8 @@ import { ConnectionStatus } from '@/components/connection-status'
 import { EventSearchBar } from '@/components/event-search-bar'
 import { EventVirtualizedList } from '@/components/event-virtualized-list'
 import { FeedTabs } from '@/components/feed-tabs'
-import { Feed } from '@/constenum/feed'
+import { MAX_RETRY_DELAY } from '@/constenum/exponential-backoff'
+import { Feed, FEEDS } from '@/constenum/feed'
 import { BaseEvent, BaseEventSchema } from '@/types/base-event'
 import { appendStoredEvent, getStoredEvents } from '@/utils/event-storage'
 import { useEffect, useRef, useState } from 'react'
@@ -15,8 +16,7 @@ export default function FeedPage() {
   const wsRef = useRef<WebSocket | null>(null)
   const retryTimeoutRef = useRef<number | null>(null)
   const retryCountRef = useRef(0)
-  const MAX_RETRY_DELAY = 60000 // 60 seconds max
-  const [activeFeed, setActiveFeed] = useState<Feed>('North Gate')
+  const [activeFeed, setActiveFeed] = useState<Feed>(FEEDS[0])
   const [query, setQuery] = useState('')
 
   const filteredEvents = events.filter(
@@ -93,7 +93,7 @@ export default function FeedPage() {
       <EventSearchBar query={query} onQueryChange={setQuery} />
 
       <FeedTabs
-        feeds={['North Gate', 'South Gate']}
+        feeds={FEEDS}
         activeFeed={activeFeed}
         onSelect={setActiveFeed}
       />
