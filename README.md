@@ -1,5 +1,9 @@
 ## Run in Local
 
+Run backend:
+- node ./backend/server.js
+
+Run frontend:
 - npm run dev
 
 ## Setup Steps

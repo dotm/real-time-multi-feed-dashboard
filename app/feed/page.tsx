@@ -6,22 +6,65 @@ import { EventVirtualizedList } from '@/components/event-virtualized-list'
 import { FeedTabs } from '@/components/feed-tabs'
 import { Feed } from '@/constenum/feed'
 import { BaseEvent } from '@/types/base-event'
-import { generateEvents } from '@/utils/event-generator'
-import { useState } from 'react'
-
-const MOCK_EVENTS: BaseEvent[] = generateEvents(1000)
+import { useEffect, useRef, useState } from 'react'
 
 export default function FeedPage() {
+  const [events, setEvents] = useState<BaseEvent[]>([])
+  const [connectionActive, setConnectionActive] = useState(false)
+  const wsRef = useRef<WebSocket | null>(null)
+  const retryTimeoutRef = useRef<number | null>(null)
+  const retryCountRef = useRef(0)
+  const MAX_RETRY_DELAY = 60000 // 60 seconds max
   const [activeFeed, setActiveFeed] = useState<Feed>('North Gate')
   const [query, setQuery] = useState('')
-  const [connectionActive, setConnectionActive] = useState(false)
 
-  const filteredEvents = MOCK_EVENTS.filter(
+  const filteredEvents = events.filter(
     (event) =>
       event.feed === activeFeed &&
       (event.title.toLowerCase().includes(query.toLowerCase()) ||
         event.body?.toLowerCase().includes(query.toLowerCase()))
   )
+
+  function connectWebSocket() {
+    const ws = new WebSocket('ws://localhost:4000')
+    wsRef.current = ws
+
+    ws.onopen = () => {
+      console.log('WebSocket connected')
+      setConnectionActive(true)
+      retryCountRef.current = 0 // reset backoff
+    }
+
+    ws.onclose = () => {
+      console.log('WebSocket disconnected')
+      setConnectionActive(false)
+
+      // Exponential backoff
+      const delay = Math.min(1000 * 2 ** retryCountRef.current, MAX_RETRY_DELAY)
+      console.log(`Reconnecting in ${delay / 1000}s...`)
+      retryTimeoutRef.current = window.setTimeout(() => {
+        retryCountRef.current += 1
+        connectWebSocket()
+      }, delay)
+    }
+
+    ws.onmessage = (event) => {
+      const msg = JSON.parse(event.data)
+      if (msg.type === 'event') {
+        setEvents((prev) => [msg.data, ...prev])
+      }
+    }
+  }
+
+  useEffect(() => {
+    connectWebSocket()
+
+    return () => {
+      // Cleanup
+      if (wsRef.current) wsRef.current.close()
+      if (retryTimeoutRef.current) clearTimeout(retryTimeoutRef.current)
+    }
+  }, [])
 
   return (
     <main className="mx-auto max-w-2xl px-4 py-6 space-y-6">
